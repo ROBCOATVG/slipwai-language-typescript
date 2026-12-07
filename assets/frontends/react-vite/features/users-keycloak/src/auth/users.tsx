@@ -47,6 +47,12 @@
  * screen that starts a sign-in of its own (`auth.signinRedirect()`) gets it without asking. Only a path on
  * this origin is ever returned to: `state` comes back through the browser, and an address it named
  * anywhere else would make this app an open redirect.
+ *
+ * ── A sign-in handed over ─────────────────────────────────────────────────────────────────────────────
+ * The board's Try it card opens this app already signed in as one of the example people, by handing it
+ * that person's tokens in the address. `handed.ts` has the whole of it, and why it exists only in a
+ * development build. The provider below waits for it before the library first asks who is signed in, so
+ * the first render is already that person's.
  */
 import {
   type SigninRedirectArgs,
@@ -60,6 +66,7 @@ import { createPortal } from 'react-dom';
 import { AuthProvider, type AuthProviderProps } from 'react-oidc-context';
 
 import { Account } from './Account';
+import { handedWaits, takeHanded } from './handed';
 
 function required(env: Record<string, string | undefined>, name: string): string {
   const value = env[name];
@@ -145,8 +152,14 @@ function AccountSlot() {
 
 /** Wraps the app in the sign-in context and puts the account controls in the shell's header. */
 export function UsersProvider({ children }: { children: ReactNode }) {
+  const manager = useManager();
+  const [taken, setTaken] = useState(() => !handedWaits());
+  useEffect(() => {
+    if (!taken) void takeHanded(manager).finally(() => setTaken(true));
+  }, [manager, taken]);
+  if (!taken) return null;
   return (
-    <AuthProvider userManager={useManager()} onSigninCallback={backToWhereSignInStarted}>
+    <AuthProvider userManager={manager} onSigninCallback={backToWhereSignInStarted}>
       <AccountSlot />
       {children}
     </AuthProvider>
