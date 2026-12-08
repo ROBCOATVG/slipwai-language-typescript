@@ -3,6 +3,56 @@
 No releases yet. Release notes are recorded here newest first, one entry per released version; the entry being
 written is `changelog.d/`.
 
+## 1.3.0 — MINOR
+
+**A story's given may seal its fields, so a product that encrypts personal data can be seeded.** A product
+that seals personal fields under a per-workspace key (the crypto-shredding pattern) could not be given those
+events at all: a given is plain JSON, and the folds refuse a plain email where a sealed one belongs, so the
+screens behind such an event were proven only by tests and never walked from seeded state. A given may now
+say `"seal": { "key": "<whose key>", "fields": ["email"] }` with those fields in plain text. The seed door
+hands them to the project's own `scripts/seed-seal.ts`, which exports `seal(request, pool)`: it finds or
+mints the key named and returns each field sealed the way the product seals it. This package does not know
+the project's cryptography, so the hook is the project's. A given that seals with no hook is refused, and so
+is a hook that hands back a field unchanged or leaves it out. Nothing is appended in plain text. A sealed
+given is still recorded once, however often it is replayed: its identity is the hash of the given as
+written, carried as the event's `causation_id`, because sealing the same text twice gives different
+ciphertext. The door's logic moved to `scripts/seed-door.ts`, with a suite on the in-memory store in
+`tests/seed/seed-door.test.ts`. Plain givens work as before.
+
+**Catch-up:** `slipwai language upgrade typescript`, then `slipwai migrate`. The service gains
+`scripts/seed-door.ts` and its test, and `scripts/seed.ts` is replaced. A project that seals fields writes
+`scripts/seed-seal.ts` against `SealHook` from `scripts/seed-door.ts`, for example by calling its own key
+store and field cipher.
+
+**The browser app takes a sign-in handed to it, so the board's Try it card can open it already signed in.**
+The card told a person who to sign in as and gave a password to type, and the app then sent the browser to
+the sign-in server Try it runs beside it. On a board somebody hosts, that server is on another machine and
+the browser cannot reach it, so a product with sign-in could not be tried at all. The board now asks the
+project for one example person's tokens and opens the app with them in the address's fragment, and the
+`users-keycloak` feature's new `src/auth/handed.ts` keeps them the way the client library keeps a sign-in
+it fetched. The tokens are real ones for the app's own realm and client, and the service checks them as it
+checks any other; a sign-in for another realm or client is not kept. The fragment is removed from the
+address bar either way. It exists in a development build only: `import.meta.env.DEV` is a constant Vite
+removes the code behind when it builds for deployment.
+
+**Catch-up:** `slipwai language upgrade typescript`, then `slipwai migrate`. A browser app with external
+users gains `src/auth/handed.ts` and its test, and `src/auth/users.tsx` is replaced. The board's side needs
+a slipwai that has the Try it card's *Open as* links.
+
+**A project may be given an Expo app: one React Native app for Android, iOS and the browser.**
+`slipwai generate --frontend expo` writes `apps/web` as an Expo and Expo Router app in TypeScript. slipwai treats
+it as its browser app, since Expo serves and exports the same tree for the web: `make dev-web` starts Expo's
+dev server, which forwards `/api` to the service as Vite's does, and the app's `build` script writes the static
+web export. The Android and iOS apps come from the same tree with `npm --workspace apps/web run android` and
+`run ios`. The shell, the one screen that calls the service, the two flag readers and the typed client are the
+ones `react-vite` has, written in React Native, and `make verify` gates them with Biome, `tsc` and Vitest over
+the app as a browser renders it. A device in development reaches the service through the dev server, and an
+installed build is told its address when it is built, as `API_PUBLIC_ORIGIN`.
+
+Not in this release: the external login in the app, a design page, route and flag discovery in Try it, and
+anything that builds, signs or ships a native app. Nothing here runs the app on a device or an emulator.
+`react-vite` and every project already generated are unchanged.
+
 ## 1.2.2 — PATCH
 
 **CI proves this package against slipwai itself.** Its workflow installed the keel, called the shared release workflow and took the cloud target sources from `ROBCOATVG/slipwai`, a fork archived on 2026-10-17 and 244 commits behind `ROBCOATVG/slipwai`. All of them now come from `ROBCOATVG/slipwai`; where a commit is pinned, it is the same commit, which both repositories hold. Nothing the package does in a project changes.
