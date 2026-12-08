@@ -11,6 +11,31 @@ block declares it — its label, capabilities, the files each feature adds, owns
 baseline — and `slipwai_language_typescript/typescript_frontends.py` answers `browser_apps` with its directory.
 The layout under it, and every field, are slipwai's `docs/frontend-protocol.md`.
 
+### `expo`: one app for Android, iOS and the browser
+
+`assets/frontends/expo/` is a second frontend: a React Native app on Expo and Expo Router. slipwai is given it as
+a browser app, because Expo serves and exports the same tree for the web, and that is what `make dev-web`, the
+demo and a static deployment use. The native apps come from the same tree with Expo's own commands
+(`npm --workspace apps/web run android`, `run ios`).
+
+It is laid out as `react-vite` is, and differs where a phone does:
+
+- **The dev server forwards `/api`** (`metro.config.js`), as Vite's does. A browser fetches relatively; a device
+  in development asks the dev server it was loaded from; an installed build is told the service's address when
+  it is built, as `API_PUBLIC_ORIGIN` (`src/origin.ts`).
+- **A local flag is still `VITE_FLAG_<KEY>`** in the repository's `.env`, the name slipwai's tooling writes.
+  `app.config.ts` gathers them when the dev server starts or a build runs.
+- **The gate is Vitest, over the app as a browser renders it**: `react-native` resolved to React Native for Web,
+  in jsdom. slipwai's `adversarial` target runs `vitest` in a browser app by name. Anything that imports an
+  `expo-*` module is kept to the wiring (`src/runtime.ts`, `src/app/`, `*-screen.tsx`), which no test imports.
+  Nothing here runs the app on a device or an emulator.
+- **Its locks are named apart**, by `lock-name`: `locks/frontend-only-expo.json` and
+  `workspace-locks/typescript-backend*-expo.json`.
+
+What it does not have yet: the external login (`users-keycloak` adds nothing to it), a design page (slipwai's is
+written for stylesheets, so the entry declares no `design`), route and flag discovery in Try it, and anything
+that builds, signs or ships a native app.
+
 The family joins the workspace by answering the family-level protocol member `npm_workspace` with an
 `NpmWorkspace` (`slipwai_language_typescript/typescript_workspace.py`):
 

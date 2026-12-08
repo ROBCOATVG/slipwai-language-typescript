@@ -117,6 +117,23 @@
         ],
         "route": "src/routes/Home.tsx"
       }
+    },
+    "expo": {
+      "label": "Expo and React Native \u2014 one TypeScript app for Android, iOS and the browser, Biome and Vitest",
+      "stack": "TypeScript/React Native/Expo",
+      "gate": "Biome, TypeScript and component tests of the app as a browser renders it",
+      "capabilities": [
+        "frontend",
+        "typescript",
+        "react",
+        "react-native",
+        "expo"
+      ],
+      "lock-name": "expo",
+      "marked": [
+        "metro.config.js",
+        "src/app/index.tsx"
+      ]
     }
   }
 }

@@ -17,6 +17,8 @@ from slipwai.selection import Selection
 
 ROOT = Path(__file__).resolve().parents[1]
 AXES = {"fastify": ("http", "fastify"), "postgres": ("persistence", "postgres")}
+#: The browser apps this family ships.
+FRONTENDS = ("react-vite", "expo")
 
 
 def selections() -> list[Selection]:
@@ -31,16 +33,17 @@ class WorkspaceAnswerTest(unittest.TestCase):
         self.answer = registry().family_answer("typescript", NPM_WORKSPACE)
 
     def test_every_lock_the_answer_can_name_is_in_this_package(self) -> None:
-        features = web_lock_features("react-vite")
-        web = [set(subset) for size in range(len(features) + 1)
-               for subset in itertools.combinations(features, size)]
         for selection in selections():
             self.assertTrue(self.answer.member_lock(selection).is_file(), selection.choices)
             self.assertTrue(self.answer.member_lock(selection).is_relative_to(ROOT))
-            for chosen in web:
-                lock = self.answer.workspace_lock(selection, web_lock_suffix(chosen, "react-vite"))
-                self.assertTrue(lock.is_file(), lock.name)
-                self.assertTrue(lock.is_relative_to(ROOT))
+            for name in FRONTENDS:
+                features = web_lock_features(name)
+                web = [set(subset) for size in range(len(features) + 1)
+                       for subset in itertools.combinations(features, size)]
+                for chosen in web:
+                    lock = self.answer.workspace_lock(selection, web_lock_suffix(chosen, name))
+                    self.assertTrue(lock.is_file(), lock.name)
+                    self.assertTrue(lock.is_relative_to(ROOT))
 
     def test_biome_is_here_and_pins_the_version_the_browser_app_does(self) -> None:
         self.assertTrue((self.answer.biome / "biome.jsonc").is_file())
@@ -68,9 +71,35 @@ class BrowserAppTest(unittest.TestCase):
         for lock in ("locks/frontend-only.json", "locks/frontend-only-users-keycloak.json"):
             self.assertTrue(found.at(lock).is_file(), lock)
 
+    def test_expo_is_offered_and_its_material_is_here(self) -> None:
+        from slipwai.npm_workspace import frontend
+        found = frontend("expo")
+        self.assertEqual(found.family, "typescript")
+        self.assertTrue(found.root.is_relative_to(ROOT / "assets/frontends"))
+        for relative in ("app", "api-client", "app-flags-local", "app-flags-target", "app-route-plain",
+                         "app-route-client"):
+            with self.subTest(relative=relative):
+                self.assertTrue(found.at(relative).is_dir())
+        # Its locks are named apart from react-vite's, which this family ships beside it.
+        self.assertEqual(web_lock_suffix(set(), "expo"), "-expo")
+        self.assertTrue(found.at("locks/frontend-only-expo.json").is_file())
+
     def test_every_feature_it_declares_has_its_files(self) -> None:
         from slipwai.npm_workspace import frontend
         from slipwai.services import web_features
-        for feature, row in web_features("react-vite").items():
-            with self.subTest(feature=feature):
-                self.assertTrue(frontend("react-vite").at(row["files"]).is_dir())
+        for name in FRONTENDS:
+            for feature, row in web_features(name).items():
+                with self.subTest(frontend=name, feature=feature):
+                    self.assertTrue(frontend(name).at(row["files"]).is_dir())
+
+    def test_the_two_frontends_pin_one_toolchain(self) -> None:
+        """One Biome lints the workspace whichever frontend is in it, and one TypeScript and Vitest gate it: the
+        keel's `adversarial` target runs `vitest` in a browser app by name."""
+        import json
+        from slipwai.npm_workspace import frontend
+        tools = ("@biomejs/biome", "typescript", "vitest", "vite", "jsdom", "@testing-library/react")
+        pins = {name: json.loads(frontend(name).at("app/package.json").read_text(encoding="utf-8"))["devDependencies"]
+                for name in FRONTENDS}
+        for tool in tools:
+            with self.subTest(tool=tool):
+                self.assertEqual(pins["expo"][tool], pins["react-vite"][tool])
