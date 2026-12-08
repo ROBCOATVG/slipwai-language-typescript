@@ -75,12 +75,12 @@ export function isOurs(handed: Handed, authority: string, clientId: string): boo
 export function userOf(handed: Handed): User {
   return new User({
     access_token: handed.access_token,
-    id_token: handed.id_token,
-    refresh_token: handed.refresh_token || undefined,
     token_type: handed.token_type ?? 'Bearer',
-    scope: handed.scope,
     profile: (handed.profile ?? {}) as UserProfile,
-    expires_at: handed.expires_at,
+    ...(handed.id_token ? { id_token: handed.id_token } : {}),
+    ...(handed.refresh_token ? { refresh_token: handed.refresh_token } : {}),
+    ...(handed.scope ? { scope: handed.scope } : {}),
+    ...(handed.expires_at === undefined ? {} : { expires_at: handed.expires_at }),
   });
 }
 
