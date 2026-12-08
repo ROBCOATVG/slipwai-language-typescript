@@ -66,7 +66,8 @@ export function handedFrom(hash: string): Handed | null {
 
 /** Whether a handed sign-in is for the realm and the client this app is configured with. */
 export function isOurs(handed: Handed, authority: string, clientId: string): boolean {
-  const same = (one: string, other: string) => one.replace(/\/+$/, '') === other.replace(/\/+$/, '');
+  const same = (one: string, other: string) =>
+    one.replace(/\/+$/, '') === other.replace(/\/+$/, '');
   return same(handed.issuer, authority) && handed.client_id === clientId;
 }
 
@@ -93,7 +94,11 @@ export async function takeHanded(
 ): Promise<boolean> {
   if (!development || !window.location.hash.startsWith(`#${FRAGMENT}=`)) return false;
   const handed = handedFrom(window.location.hash);
-  window.history.replaceState({}, document.title, `${window.location.pathname}${window.location.search}`);
+  window.history.replaceState(
+    {},
+    document.title,
+    `${window.location.pathname}${window.location.search}`,
+  );
   if (handed === null) return false;
   if (!isOurs(handed, manager.settings.authority, manager.settings.client_id)) return false;
   await manager.storeUser(userOf(handed));

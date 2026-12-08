@@ -1,7 +1,14 @@
 import { UserManager, WebStorageStateStore } from 'oidc-client-ts';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { FRAGMENT, type Handed, handedFrom, handedWaits, isOurs, takeHanded } from '../../src/auth/handed';
+import {
+  FRAGMENT,
+  type Handed,
+  handedFrom,
+  handedWaits,
+  isOurs,
+  takeHanded,
+} from '../../src/auth/handed';
 
 const authority = 'http://localhost:9081/realms/customers';
 
@@ -90,7 +97,11 @@ describe('takeHanded', () => {
   });
 
   it('keeps nothing that is for another realm, and still clears the address', async () => {
-    window.history.replaceState({}, '', `/${fragmentOf({ ...ana, issuer: 'http://elsewhere/realms/x' })}`);
+    window.history.replaceState(
+      {},
+      '',
+      `/${fragmentOf({ ...ana, issuer: 'http://elsewhere/realms/x' })}`,
+    );
     const users = manager();
 
     expect(await takeHanded(users, true)).toBe(false);
