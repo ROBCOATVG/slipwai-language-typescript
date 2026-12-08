@@ -1,0 +1,14 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "forceConsistentCasingInFileNames": true,
+    "isolatedModules": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    // An explicit list, so anything left out of it is absent. `expo/tsconfig.base` leaves `skipLibCheck`
+    // on, and it stays on: React Native's own declarations are not written to be checked strictly.
+    "types": ["node", "@testing-library/jest-dom/vitest"]
+  },
+  "include": ["src", "tests", "app.config.ts", "vitest.config.mts"]
+}

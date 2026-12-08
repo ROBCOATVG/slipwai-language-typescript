@@ -1,0 +1,8 @@
+# Expo's own state, and the web export.
+.expo/
+dist/
+expo-env.d.ts
+# The native projects `expo run:android` and `expo run:ios` generate from `app.config.ts`. They are build
+# output here: change the configuration, not these.
+android/
+ios/

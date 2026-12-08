@@ -15,8 +15,12 @@ declared ranges, and a lock with an advisory left is reported and not written.
 
 The manifests the generator writes are the other half and are edited by hand to the same `PINS` and `ADDED`:
 `assets/languages/typescript/app/package.json`, `PACKAGE_ADDITIONS` in `typescript.py`,
-`assets/frontends/react-vite/app/package.json` and `assets/frontends/react-vite/api-client/package.json`. `tests/test_typescript_workspace.py` holds the two halves
-together.
+`assets/frontends/react-vite/app/package.json` and `assets/frontends/react-vite/api-client/package.json`, and
+the same two under `assets/frontends/expo/`. `tests/test_typescript_workspace.py` holds the two halves together.
+
+**A pin Expo's SDK chooses is not moved here.** The `expo` frontend's `react`, `react-native` and every `expo-*`
+are the set one SDK release was tested as (`expo/bundledNativeModules.json`), so they move together, by hand,
+when the SDK does. `PINS` names none of them.
 
     python3 scripts/regenerate-locks.py            # every lock under assets/
     python3 scripts/regenerate-locks.py --check    # audit them as committed, write nothing

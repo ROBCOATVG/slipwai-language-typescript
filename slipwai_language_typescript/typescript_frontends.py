@@ -22,4 +22,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 BROWSER_APPS: dict[str, BrowserApp] = {
     "react-vite": BrowserApp("react-vite", ROOT / FRONTENDS_DIRECTORY / "react-vite"),
+    # One app for Android, iOS and the browser. It is a browser app to slipwai because Expo serves and exports
+    # it for the web, which is what the dev server, the demo and a static deployment are given; the native
+    # builds are Expo's own (`expo run:android`, `expo run:ios`) from the same tree.
+    "expo": BrowserApp("expo", ROOT / FRONTENDS_DIRECTORY / "expo"),
 }
