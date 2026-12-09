@@ -23,7 +23,7 @@ import {
   openSqliteEventStore,
   type SqliteEventStore,
 } from '../src/adapters/driven/event-store-sqlite.js';
-import { type Given, parse, type Sealer, type SealHook, seedGiven } from './seed-door.js';
+import { type Given, parse, type Sealer, type SealHook, seedGiven } from './seed-door-sqlite.js';
 
 /** How long this waits for the app to finish a save of its own, in milliseconds. */
 const BUSY_TIMEOUT = 5000;

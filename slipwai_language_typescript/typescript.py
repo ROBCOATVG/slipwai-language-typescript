@@ -131,7 +131,9 @@ PACKAGE_ADDITIONS: dict[str, dict[str, dict[str, str]]] = {
         # The seed door, as under Postgres below: the log is a file the door's process opens.
         "dependencies": {},
         "devDependencies": {},
-        "scripts": {"seed": "tsc --noEmit false --outDir .build --rootDir . && node .build/scripts/seed.js"},
+        "scripts": {
+            "seed:sqlite": "tsc --noEmit false --outDir .build --rootDir . && node .build/scripts/seed-sqlite.js",
+        },
     },
     "postgres": {
         # `node-pg-migrate` is a runtime dependency rather than a development one because `make migrate`

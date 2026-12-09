@@ -17,10 +17,8 @@ PRUNE_ROWS = {
             "src/adapters/driven/checkpoint-store-sqlite.ts",
             "tests/contract/event-store-sqlite.test.ts",
             "tests/contract/checkpoint-store-sqlite.test.ts",
-            "scripts/seed.ts",
-            "scripts/seed-given.ts",
-            "scripts/seed-door.ts",
-            "tests/seed/seed-door.test.ts",
+            "scripts/seed-sqlite.ts",
+            "scripts/seed-door-sqlite.ts",
         ),
         "postgres": (
             "src/adapters/driven/repository-postgres/index.ts",
@@ -36,8 +34,8 @@ PRUNE_ROWS = {
             "tests/integration/checkpoint-store-postgres.test.ts",
             "vitest.integration.config.ts",
             "scripts/seed.ts",
-            "scripts/seed-given.ts",
             "scripts/seed-door.ts",
+            # Laid down before 1.4.0, when the door's suite came with this store; it reads the door's file.
             "tests/seed/seed-door.test.ts",
         ),
         "fastify": (
@@ -56,7 +54,7 @@ PRUNE_ROWS = {
     # Removed with `npm uninstall` rather than by editing package.json, because package.json and
     # package-lock.json have to move together: a hand-edited manifest leaves `npm ci` refusing to install.
     "package_edits": {
-        "sqlite": {"packages": (), "scripts": ("seed",)},
+        "sqlite": {"packages": (), "scripts": ("seed:sqlite",)},
         "postgres": {
             "packages": ("pg", "@types/pg", "node-pg-migrate"),
             "scripts": ("migrate", "migrate:down", "test:integration", "seed"),

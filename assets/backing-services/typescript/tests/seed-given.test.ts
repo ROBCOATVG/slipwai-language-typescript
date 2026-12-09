@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Given, parse, type Sealer, sealedCause, seedGiven } from '../../scripts/seed-door.js';
+import { type Given, parse, type Sealer, sealedCause, seedGiven } from '../../scripts/seed-given.js';
 import { createInMemoryEventStore } from '../../src/adapters/driven/event-store-memory.js';
 
 /**
