@@ -30,6 +30,13 @@ WRITE_SIDE: dict[str, dict[str, Any]] = {
     "sqlite": {
         "src/adapters/driven/event-store-sqlite.ts": "event-store-sqlite.ts",
         "tests/contract/event-store-sqlite.test.ts": "tests/event-store-sqlite.test.ts",
+        # The seed door, as Postgres has it below: the log is a file, which is as durable a store as a
+        # database, and a story's givens were refused on it for want of a door. The process opens the file
+        # the app opens; the logic and its suite are the same.
+        "scripts/seed.ts": "seed-sqlite.ts",
+        "scripts/seed-given.ts": "seed-given.ts",
+        "scripts/seed-door.ts": "seed-door-sqlite.ts",
+        "tests/seed/seed-door.test.ts": "tests/seed-door.test.ts",
     },
     "postgres": {
         "src/adapters/driven/event-store-postgres/index.ts": "event-store-postgres.ts",
@@ -43,6 +50,9 @@ WRITE_SIDE: dict[str, dict[str, Any]] = {
         "scripts/seed.ts": "seed.ts",
         # What the door does, apart from the process: idempotence and a given's sealed fields, which the
         # project's own `scripts/seed-seal.ts` seals (slipwai#154). Proven on the in-memory store.
+        # `seed-given.ts` holds it, written against the port; `seed-door.ts` hands it on beside the type
+        # of what the hook is handed, which is the one thing here that names the store.
+        "scripts/seed-given.ts": "seed-given.ts",
         "scripts/seed-door.ts": "seed-door.ts",
         "tests/seed/seed-door.test.ts": "tests/seed-door.test.ts",
     },

@@ -73,7 +73,9 @@ BIOME_FORMAT = (
 
 BACKEND: dict[protocol.Member[Any], object] = {
     protocol.TOOLING: TOOLING,
-    protocol.FEATURE_TOOLING: {},
+    # The embedded store has a seed door too. Said per feature, because a core reads the family's `seed`
+    # only for the store it migrates, and offers the door on another store where that store names one.
+    protocol.FEATURE_TOOLING: {"sqlite": {"seed": TOOLING["seed"]}},
     protocol.EXECUTABLES: frozenset(),
     protocol.DEV_COMMAND: dev_command,
     protocol.COMPOSE_CACHES: (

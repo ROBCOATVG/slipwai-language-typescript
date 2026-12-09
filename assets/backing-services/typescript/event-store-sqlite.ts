@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { DatabaseSync } from 'node:sqlite';
 import {
   assertEventContext,
@@ -289,7 +290,10 @@ export function openSqliteEventStore(
 ): SqliteEventStore {
   const database = new DatabaseSync(location);
   let tagging = tagsOf;
-  let depth = 0;
+  // Which unit of work the running code is inside, if any, carried along its own async calls.
+  const running = new AsyncLocalStorage<{ depth: number }>();
+  // The units that begin outside any other, one after the next: a connection has one transaction.
+  let last: Promise<unknown> = Promise.resolve();
 
   // WAL lets readers run while a writer holds the write lock, and is a no-op for `:memory:`. FULL
   // synchronous is the default and is what makes a committed append survive a power loss; anything
@@ -304,11 +308,19 @@ export function openSqliteEventStore(
    * Nesting uses a SAVEPOINT rather than a counter that shrugs: an inner block that fails has to undo its
    * own writes and no more, and the alternative — leaving them in the outer transaction — would let a
    * refused append pollute a transaction that goes on to commit.
+   *
+   * **Nested means called from inside a running unit, not merely while one is open.** A counter on the
+   * connection could not tell the two apart: two timers firing in one tick, or a timer and a request, each
+   * began a unit of its own, and the second found the first open and joined it as a savepoint. It then
+   * committed or rolled back with a stranger, and whichever ended first left the other releasing a
+   * savepoint that was gone (`no such savepoint: uow_2`). So a unit begun outside any other waits its turn
+   * for the connection, and only work awaited from inside a unit nests in it.
    */
   const inUnitOfWork = async <T>(work: () => Promise<T>): Promise<T> => {
-    if (depth > 0) {
-      depth += 1;
-      const savepoint = `uow_${depth}`;
+    const unit = running.getStore();
+    if (unit !== undefined) {
+      unit.depth += 1;
+      const savepoint = `uow_${unit.depth}`;
       database.exec(`SAVEPOINT ${savepoint}`);
       try {
         const result = await work();
@@ -318,21 +330,25 @@ export function openSqliteEventStore(
         database.exec(`ROLLBACK TO SAVEPOINT ${savepoint}`);
         throw error;
       } finally {
-        depth -= 1;
+        unit.depth -= 1;
       }
     }
-    database.exec('BEGIN IMMEDIATE');
-    depth = 1;
-    try {
-      const result = await work();
-      database.exec('COMMIT');
-      return result;
-    } catch (error) {
-      database.exec('ROLLBACK');
-      throw error;
-    } finally {
-      depth = 0;
-    }
+    const turn = last.then(() =>
+      running.run({ depth: 1 }, async () => {
+        database.exec('BEGIN IMMEDIATE');
+        try {
+          const result = await work();
+          database.exec('COMMIT');
+          return result;
+        } catch (error) {
+          database.exec('ROLLBACK');
+          throw error;
+        }
+      }),
+    );
+    // The next unit starts whether this one committed or not; its failure is its own caller's.
+    last = turn.catch(() => undefined);
+    return turn;
   };
 
   const currentStreamVersion = (streamId: string): number => {

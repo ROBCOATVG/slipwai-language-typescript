@@ -59,6 +59,14 @@ class StateSkeletonTest(unittest.TestCase):
         makefile = (service.parent.parent / "Makefile").read_text(encoding="utf-8")
         self.assertIn("seed-service:", makefile)
         self.assertIn("run seed -- $(FILE)", makefile)
+        # The embedded store is durable too: the same door, its process opening the log's own file.
+        embedded = self.generated("events", "sqlite", http="fastify") / "apps/service"
+        self.assertIn("openSqliteEventStore", (embedded / "scripts/seed.ts").read_text(encoding="utf-8"))
+        self.assertIn("node:sqlite", (embedded / "scripts/seed-door.ts").read_text(encoding="utf-8"))
+        self.assertNotIn("'pg'", (embedded / "scripts/seed-given.ts").read_text(encoding="utf-8"))
+        self.assertTrue((embedded / "tests/seed/seed-door.test.ts").is_file())
+        self.assertIn("seed", json.loads((embedded / "package.json").read_text(encoding="utf-8"))["scripts"])
+        self.assertTrue((service / "scripts/seed-given.ts").is_file())
         bare = self.generated("events", "memory") / "apps/service"
         self.assertFalse((bare / "scripts/seed.ts").exists())
         self.assertFalse((bare / "tests/seed/seed-door.test.ts").exists())
