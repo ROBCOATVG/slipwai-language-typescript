@@ -26,10 +26,22 @@ WRITE_SIDE: dict[str, dict[str, Any]] = {
         "src/adapters/driven/event-store-memory.ts": "event-store-memory.ts",
         "tests/contract/event-store-contract.ts": "tests/event-store-contract.ts",
         "tests/contract/event-store-memory.test.ts": "tests/event-store-memory.test.ts",
+        # What a seed door does with a story's givens, written against the port and proven on this store.
+        # Here, with the port, because each durable store's door is built from it and a file two stores
+        # both owned would be pruned with whichever was not chosen.
+        "scripts/seed-given.ts": "seed-given.ts",
+        "tests/seed/seed-given.test.ts": "tests/seed-given.test.ts",
     },
     "sqlite": {
         "src/adapters/driven/event-store-sqlite.ts": "event-store-sqlite.ts",
         "tests/contract/event-store-sqlite.test.ts": "tests/event-store-sqlite.test.ts",
+        # The seed door, as Postgres has it below: the log is a file, which is as durable a store as a
+        # database, and a story's givens were refused on it for want of a door. The process opens the file
+        # the app opens; the logic and its suite are the same.
+        # Under names of its own, as its script is: a path or a script two stores shared would go with
+        # the one that was pruned.
+        "scripts/seed-sqlite.ts": "seed-sqlite.ts",
+        "scripts/seed-door-sqlite.ts": "seed-door-sqlite.ts",
     },
     "postgres": {
         "src/adapters/driven/event-store-postgres/index.ts": "event-store-postgres.ts",
@@ -43,8 +55,9 @@ WRITE_SIDE: dict[str, dict[str, Any]] = {
         "scripts/seed.ts": "seed.ts",
         # What the door does, apart from the process: idempotence and a given's sealed fields, which the
         # project's own `scripts/seed-seal.ts` seals (slipwai#154). Proven on the in-memory store.
+        # `seed-given.ts` holds it, written against the port; `seed-door.ts` hands it on beside the type
+        # of what the hook is handed, which is the one thing here that names the store.
         "scripts/seed-door.ts": "seed-door.ts",
-        "tests/seed/seed-door.test.ts": "tests/seed-door.test.ts",
     },
     "fastify": {
         "src/adapters/driving/http/app.ts": "http-app.ts",

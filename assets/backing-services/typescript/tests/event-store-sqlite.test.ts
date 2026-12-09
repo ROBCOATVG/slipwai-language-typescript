@@ -121,6 +121,49 @@ describe('the SQLite event store, as a durable file', () => {
   });
 
   /**
+   * One connection has one transaction, so two units that begin apart must not share it. A counter on the
+   * connection nested the second in the first: every boot of a service with two timers ended one of them
+   * on `no such savepoint: uow_2`, and a rollback of either could undo the other.
+   */
+  it('keeps two units started in one tick apart, each with its own outcome', async () => {
+    const store = openSqliteEventStore(':memory:');
+    const pause = () => new Promise<void>((resolve) => setTimeout(resolve, 5));
+    try {
+      const unit = (stream: string, fails = false) =>
+        store.inUnitOfWork(async () => {
+          await pause();
+          await store.append(stream, NO_STREAM, [event(stream, 'Placed')]);
+          await pause();
+          if (fails) throw new Error(`${stream} was refused`);
+        });
+      await Promise.all([unit('order-1'), unit('order-2')]);
+      expect((await store.read('order-1')).length).toBe(1);
+      expect((await store.read('order-2')).length).toBe(1);
+
+      const [kept, undone] = await Promise.allSettled([unit('order-3'), unit('order-4', true)]);
+      expect(kept.status).toBe('fulfilled');
+      expect(undone.status).toBe('rejected');
+      expect((await store.read('order-3')).length).toBe(1);
+      expect((await store.read('order-4')).length).toBe(0);
+
+      // A unit begun inside one still nests in it, and undoes only its own writes.
+      await store.inUnitOfWork(async () => {
+        await store.append('order-5', NO_STREAM, [event('order-5', 'Placed')]);
+        await store
+          .inUnitOfWork(async () => {
+            await store.append('order-6', NO_STREAM, [event('order-6', 'Placed')]);
+            throw new Error('the inner unit was refused');
+          })
+          .catch(() => undefined);
+      });
+      expect((await store.read('order-5')).length).toBe(1);
+      expect((await store.read('order-6')).length).toBe(0);
+    } finally {
+      store.close();
+    }
+  });
+
+  /**
    * The append-only rule lives in the database, not in the adapter, and this is what says so. A rule the
    * application enforces is a rule the next process to open the file — a migration script, a `sqlite3`
    * shell, a well-meaning fix in production — will not.
