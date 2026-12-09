@@ -14,10 +14,10 @@ export {
   parse,
   type Seal,
   type Sealed,
-  sealedCause,
   type Sealer,
   type SealRequest,
   type Seeded,
+  sealedCause,
   seedGiven,
 } from './seed-given.js';
 
